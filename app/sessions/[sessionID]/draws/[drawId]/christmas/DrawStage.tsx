@@ -30,7 +30,7 @@ type Sequence = { end: number; animate: boolean };
 const empty: Winner[] = [];
 const burstDuration = 1800;
 // Milliseconds per shuffle, independent of the announcement countdown.
-const SHUFFLE_INTERVAL_MS = 300;
+const SHUFFLE_INTERVAL_MS = 150;
 function treatment(count: number) {
   return count === 1 ? "grand" : "kinetic";
 }
@@ -56,18 +56,19 @@ function Star() {
 export default function DrawStage({
   sessionId,
   drawId,
-  quick,
+  timing,
 }: {
   sessionId: string;
   drawId: string;
-  quick: boolean;
+  timing: "standard" | "quick" | "instant";
 }) {
   const [result, setResult] = useState<Result | null>(null);
   const [pool, setPool] = useState<Participant[] | null>(null);
   const [message, setMessage] = useState("Menunggu hasil");
   const [sequence, setSequence] = useState<Sequence | null>(null);
-  const storageKey = `christmas-reveal/${sessionId}/${drawId}${quick ? "/quick" : ""}`;
-  const durationMs = result?.winners.length === 1 && !quick ? 10000 : 3000;
+  const storageKey = `christmas-reveal/${sessionId}/${drawId}${timing === "standard" ? "" : `/${timing}`}`;
+  const durationMs = timing === "instant" ? 0 :
+    result?.winners.length === 1 && timing === "standard" ? 10000 : 3000;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -129,13 +130,13 @@ export default function DrawStage({
         if (!controller.signal.aborted) setMessage("Hasil belum tersedia");
       }
     }
-    void loadParticipants();
+    if (timing !== "instant") void loadParticipants();
     void load();
     return () => {
       controller.abort();
       clearTimeout(retry);
     };
-  }, [sessionId, drawId, storageKey]);
+  }, [sessionId, drawId, storageKey, timing]);
 
   const start = useCallback(() => {
     if (!result?.winners.length) return;
@@ -186,7 +187,7 @@ function Presentation({
   const reduced = useReducedMotion();
   const count = result?.winners.length ?? 0;
   const mode = treatment(count);
-  const remaining = sequence ? sequence.end - now : Infinity;
+  const remaining = sequence ? Math.min(durationMs, sequence.end - now) : Infinity;
   const revealed = remaining <= 0;
   const celebrating =
     !!sequence?.animate && revealed && remaining > -burstDuration;
@@ -335,8 +336,7 @@ function Presentation({
   const shuffling = counting && lanes > 0;
   const step = deckSize === lanes ? 1 : lanes;
   const offset =
-    Math.floor(Math.max(0, durationMs - remaining) / shuffleInterval) *
-    step;
+    Math.floor(Math.max(0, durationMs - remaining) / shuffleInterval) * step;
   const heading = holding || shuffling ? layout?.header : layout?.intro;
   const first = frame?.rows[0];
   return (
@@ -346,7 +346,7 @@ function Presentation({
       className={s.stage}
       data-mode={mode}
       data-hold={holding}
-      data-static={sequence?.animate === false}
+      data-static={sequence?.animate === false || durationMs === 0}
       data-counting={counting}
       data-shuffling={shuffling}
       data-burst={celebrating && page === 0}
@@ -366,11 +366,11 @@ function Presentation({
       <h1 className={s.prize} style={{ fontSize: heading?.size }}>
         {heading?.title}
       </h1>
-      {/* {!sequence && (
-        <p className={s.countdown} role="status">
-          {ready ? "Tekan Spasi untuk memulai" : message}
+      {!sequence && (
+        <p className={s.quantity} role="status">
+          {ready ? `${count} pemenang` : message}
         </p>
-      )} */}
+      )}
       {shuffling && layout && (
         <section
           className={s.shuffle}
@@ -428,7 +428,7 @@ function Presentation({
                 key={r.index}
                 data-winner-id={winners[r.index].contestantId}
                 initial={
-                  reduced || (!sequence?.animate && page === 0)
+                  reduced || ((!sequence?.animate || durationMs === 0) && page === 0)
                     ? false
                     : { opacity: 0, y: 16, scale: 0.94 }
                 }

@@ -276,7 +276,9 @@ export default function SessionPage() {
     drawSubmitting || !drawPrizeId || drawQuantityInvalid ||
     eligibleContestants === null || prizeLoading;
 
-  const handleDrawSubmit = async (presentation: "present" | "christmas" | "christmas?quick=1") => {
+  const handleDrawSubmit = async (
+    presentation: "present" | "christmas" | "christmas?quick=1" | "christmas?instant=1",
+  ) => {
     if (presentation === "christmas?quick=1" && parsedDrawQuantity !== 1) return;
     if (!selectedPrize) {
       setDrawError("Select a prize to draw.");
@@ -670,6 +672,14 @@ export default function SessionPage() {
         >
           Quick Draw (Christmas · 3s)
         </button>
+        <button
+          type="button"
+          className="rounded bg-slate-800 px-4 py-2 text-white hover:bg-slate-900 disabled:cursor-not-allowed disabled:bg-gray-400"
+          onClick={() => handleDrawSubmit("christmas?instant=1")}
+          disabled={drawDisabled}
+        >
+          Instant Draw (Christmas · 0s)
+        </button>
         {drawError && <p className="text-sm text-red-600">{drawError}</p>}
         {drawQuantityInvalid && drawQuantity !== "" && (
           <p className="text-sm text-orange-700">
@@ -683,9 +693,9 @@ export default function SessionPage() {
               {drawList.map((draw) => (
                 <li
                   key={draw.id}
-                  className="flex items-center justify-between gap-2"
+                  className="flex flex-wrap items-center gap-2"
                 >
-                  <div>
+                  <div className="min-w-0 flex-1 basis-36 [overflow-wrap:anywhere]">
                     <p className="font-medium">{draw.prize?.name ?? "Prize"}</p>
                     <p className="text-xs text-gray-600">
                       {new Date(draw.createdAt).toLocaleString()}
@@ -706,6 +716,14 @@ export default function SessionPage() {
                     className="rounded border border-blue-200 px-3 py-1 text-blue-700 hover:bg-blue-50"
                   >
                     Undian Natal (Uji Coba)
+                  </a>
+                  <a
+                    href={`/sessions/${sessionId}/draws/${draw.id}/christmas?instant=1`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded border border-slate-300 px-3 py-1 text-slate-800 hover:bg-slate-50"
+                  >
+                    Instant (0s)
                   </a>
                 </li>
               ))}

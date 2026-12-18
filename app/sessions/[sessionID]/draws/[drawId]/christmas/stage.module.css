@@ -56,8 +56,8 @@
 }
 .stage[data-mode=grand][data-hold=false] .prize { animation: settle 1s var(--ease); }
 .stage[data-mode=kinetic][data-hold=false] .prize { animation: unmask .6s var(--ease); }
-.countdown,.footer { position: absolute; left: 7%; width: 86%; transform: translateY(-50%); }
-.countdown { top: 70%; color: var(--gold); font-size: min(4cqw,7cqh); }
+.quantity,.footer { position: absolute; left: 7%; width: 86%; transform: translateY(-50%); }
+.quantity { top: 67%; color: var(--gold); font-size: min(1.8cqw,3.2cqh); font-weight: 700; letter-spacing: .08em; }
 .shuffle {
   position: absolute; inset-inline: 7%; bottom: 34%;
   display: flex; flex-direction: column; align-items: stretch;
