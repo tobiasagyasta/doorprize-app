@@ -199,7 +199,7 @@ export default function PresentDrawPage() {
 
   const autoRevealDelay = useMemo(() => {
     if (winners.length === 0) return 0;
-    return winners.length > 1 ? 5000 : 10000;
+    return winners.length > 1 ? 5000 : 20000;
   }, [winners.length]);
 
   // Auto reveal timer for all draws (5s for multi-winner, 10s for single-winner)
