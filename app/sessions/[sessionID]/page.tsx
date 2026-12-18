@@ -526,14 +526,22 @@ export default function SessionPage() {
       </div>
 
       <div className="flex flex-col gap-2 rounded border border-gray-200 p-4 shadow-sm">
-        <h2 className="text-lg font-semibold">Export</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-lg font-semibold">Export</h2>
+          <Link
+            href={`/sessions/${sessionId}/summary`}
+            className="inline-flex min-h-11 items-center rounded bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800"
+          >
+            View Summary
+          </Link>
+        </div>
         <p className="text-sm text-gray-700">
           Draws: {drawCount ?? "Loading..."}
         </p>
         {drawStatusError && (
           <p className="text-sm text-red-600">{drawStatusError}</p>
         )}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             className="rounded bg-gray-800 px-4 py-2 text-white disabled:cursor-not-allowed disabled:bg-gray-400"
             onClick={handleDownloadTxt}
