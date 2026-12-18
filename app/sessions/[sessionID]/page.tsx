@@ -35,8 +35,8 @@ type DrawWinner = {
 };
 
 export default function SessionPage() {
-  const params = useParams<{ sessionID: string }>();
-  const sessionId = params?.sessionID ?? "";
+  const params = useParams<{ sessionId: string; sessionID: string }>();
+  const sessionId = params?.sessionId ?? params?.sessionID ?? "";
 
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -254,9 +254,7 @@ export default function SessionPage() {
 
       setPrizeName("");
       setPrizeQuantity("");
-      await fetchContestants();
       await fetchPrizes();
-      await fetchDrawStatus();
     } catch (err) {
       setPrizeError((err as Error).message);
     } finally {
@@ -323,15 +321,13 @@ export default function SessionPage() {
 
       setDrawWinners(data.winners as DrawWinner[]);
       setDrawQuantity("");
-      await fetchContestants();
-      await fetchPrizes();
-      await fetchDrawStatus();
       if (data.drawId) {
         window.open(
           `/sessions/${sessionId}/draws/${data.drawId}/present`,
           "_blank"
         );
       }
+      await Promise.all([fetchContestants(), fetchPrizes(), fetchDrawStatus()]);
     } catch (err) {
       setDrawError((err as Error).message);
     } finally {

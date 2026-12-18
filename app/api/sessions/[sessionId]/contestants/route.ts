@@ -37,20 +37,19 @@ export async function GET(req: Request, context: Params) {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
   }
 
-  const [contestants, total, eligible] = await Promise.all([
+  const [contestants, unfilteredTotal] = await Promise.all([
     prisma.contestant.findMany({
       where: { sessionId, ...(filterEligible ? { winner: null } : {}) },
-      include: { winner: true },
+      select: { id: true, name: true, winner: { select: { prizeName: true } } },
       orderBy: { name: "asc" },
     }),
-    prisma.contestant.count({ where: { sessionId } }),
-    prisma.contestant.count({ where: { sessionId, winner: null } }),
+    filterEligible ? prisma.contestant.count({ where: { sessionId } }) : null,
   ]);
 
   return NextResponse.json({
     sessionId,
-    total,
-    eligible,
+    total: unfilteredTotal ?? contestants.length,
+    eligible: contestants.reduce((count, row) => count + Number(!row.winner), 0),
     contestants: contestants.map((contestant) => ({
       id: contestant.id,
       name: contestant.name,
