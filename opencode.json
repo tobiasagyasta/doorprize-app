@@ -4,6 +4,10 @@
       "mobbin": {
         "type": "remote",
         "url": "https://api.mobbin.com/mcp"
+      },
+      "framer": {
+        "type": "remote",
+        "url": "https://mcp.framer.com/mcp"
       }
     }
   }

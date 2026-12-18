@@ -272,7 +272,11 @@ export default function SessionPage() {
     (selectedPrize?.remaining !== undefined &&
       parsedDrawQuantity > selectedPrize.remaining);
 
-  const handleDrawSubmit = async () => {
+  const drawDisabled =
+    drawSubmitting || !drawPrizeId || drawQuantityInvalid ||
+    eligibleContestants === null || prizeLoading;
+
+  const handleDrawSubmit = async (presentation: "present" | "christmas") => {
     if (!selectedPrize) {
       setDrawError("Select a prize to draw.");
       return;
@@ -323,7 +327,7 @@ export default function SessionPage() {
       setDrawQuantity("");
       if (data.drawId) {
         window.open(
-          `/sessions/${sessionId}/draws/${data.drawId}/present`,
+          `/sessions/${sessionId}/draws/${data.drawId}/${presentation}`,
           "_blank"
         );
       }
@@ -636,16 +640,18 @@ export default function SessionPage() {
         )}
         <button
           className="rounded bg-green-600 px-4 py-2 text-white disabled:cursor-not-allowed disabled:bg-green-300"
-          onClick={handleDrawSubmit}
-          disabled={
-            drawSubmitting ||
-            !drawPrizeId ||
-            drawQuantityInvalid ||
-            eligibleContestants === null ||
-            prizeLoading
-          }
+          onClick={() => handleDrawSubmit("present")}
+          disabled={drawDisabled}
         >
           {drawSubmitting ? "Drawing..." : "Draw"}
+        </button>
+        <button
+          type="button"
+          className="rounded bg-rose-800 px-4 py-2 text-white hover:bg-rose-900 disabled:cursor-not-allowed disabled:bg-rose-300"
+          onClick={() => handleDrawSubmit("christmas")}
+          disabled={drawDisabled}
+        >
+          Draw (Christmas)
         </button>
         {drawError && <p className="text-sm text-red-600">{drawError}</p>}
         {drawQuantityInvalid && drawQuantity !== "" && (
@@ -675,6 +681,14 @@ export default function SessionPage() {
                     className="text-blue-700 underline"
                   >
                     Open
+                  </a>
+                  <a
+                    href={`/sessions/${sessionId}/draws/${draw.id}/christmas`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded border border-blue-200 px-3 py-1 text-blue-700 hover:bg-blue-50"
+                  >
+                    Undian Natal (Uji Coba)
                   </a>
                 </li>
               ))}
