@@ -276,7 +276,8 @@ export default function SessionPage() {
     drawSubmitting || !drawPrizeId || drawQuantityInvalid ||
     eligibleContestants === null || prizeLoading;
 
-  const handleDrawSubmit = async (presentation: "present" | "christmas") => {
+  const handleDrawSubmit = async (presentation: "present" | "christmas" | "christmas?quick=1") => {
+    if (presentation === "christmas?quick=1" && parsedDrawQuantity !== 1) return;
     if (!selectedPrize) {
       setDrawError("Select a prize to draw.");
       return;
@@ -660,6 +661,14 @@ export default function SessionPage() {
           disabled={drawDisabled}
         >
           Draw (Christmas)
+        </button>
+        <button
+          type="button"
+          className="rounded bg-emerald-800 px-4 py-2 text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:bg-gray-400"
+          onClick={() => handleDrawSubmit("christmas?quick=1")}
+          disabled={drawDisabled || parsedDrawQuantity !== 1}
+        >
+          Quick Draw (Christmas · 3s)
         </button>
         {drawError && <p className="text-sm text-red-600">{drawError}</p>}
         {drawQuantityInvalid && drawQuantity !== "" && (

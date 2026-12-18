@@ -59,6 +59,12 @@ export function measureStage(probe: HTMLElement, width: number, height: number, 
   });
   probe.textContent = "";
 
+  // Small draws fit in one grid: CardName sizes wrapped text inside each card.
+  if (rows.length > 0 && rows.length <= MAX_DRAW_CARDS && rows.every(row => row.parts === 1)) {
+    const frames = [{ rows, extraLines: 0 }];
+    return { width, height, intro, header, nameSize, frames, gap, top, available, extended };
+  }
+
   const best = Array.from({ length: rows.length + 1 }, () => ({ pages: 0, singles: 0, cost: 0, count: 0 }));
   for (let i = rows.length - 1; i >= 0; i--) {
     let used = 0;

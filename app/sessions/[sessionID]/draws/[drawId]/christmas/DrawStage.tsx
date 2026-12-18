@@ -30,12 +30,9 @@ type Sequence = { end: number; animate: boolean };
 const empty: Winner[] = [];
 const burstDuration = 1800;
 // Milliseconds per shuffle, independent of the announcement countdown.
-const SHUFFLE_INTERVAL_MS = 400;
+const SHUFFLE_INTERVAL_MS = 300;
 function treatment(count: number) {
   return count === 1 ? "grand" : "kinetic";
-}
-function duration(count: number) {
-  return count === 1 ? 20000 : 5000;
 }
 
 function Star() {
@@ -59,15 +56,18 @@ function Star() {
 export default function DrawStage({
   sessionId,
   drawId,
+  quick,
 }: {
   sessionId: string;
   drawId: string;
+  quick: boolean;
 }) {
   const [result, setResult] = useState<Result | null>(null);
   const [pool, setPool] = useState<Participant[] | null>(null);
   const [message, setMessage] = useState("Menunggu hasil");
   const [sequence, setSequence] = useState<Sequence | null>(null);
-  const storageKey = `christmas-reveal/${sessionId}/${drawId}`;
+  const storageKey = `christmas-reveal/${sessionId}/${drawId}${quick ? "/quick" : ""}`;
+  const durationMs = result?.winners.length === 1 && !quick ? 10000 : 3000;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -139,20 +139,21 @@ export default function DrawStage({
 
   const start = useCallback(() => {
     if (!result?.winners.length) return;
-    const end = Date.now() + duration(result.winners.length);
+    const end = Date.now() + durationMs;
     try {
       sessionStorage.setItem(storageKey, String(end));
     } catch {
       /* optional */
     }
     setSequence({ end, animate: true });
-  }, [result, storageKey]);
+  }, [result, storageKey, durationMs]);
   return (
     <Presentation
       key={sequence?.end ?? "waiting"}
       result={result}
       pool={pool}
       sequence={sequence}
+      durationMs={durationMs}
       message={message}
       start={start}
     />
@@ -160,6 +161,7 @@ export default function DrawStage({
 }
 
 function Presentation({
+  durationMs,
   result,
   pool,
   sequence,
@@ -167,6 +169,7 @@ function Presentation({
   start,
 }: {
   result: Result | null;
+  durationMs: number;
   pool: Participant[] | null;
   sequence: Sequence | null;
   message: string;
@@ -195,7 +198,7 @@ function Presentation({
   const shuffleInterval = reduced
     ? Math.max(1000, SHUFFLE_INTERVAL_MS)
     : SHUFFLE_INTERVAL_MS;
-  const tension = counting ? 1 - Math.min(1, remaining / duration(count)) : 0;
+  const tension = counting ? 1 - Math.min(1, remaining / durationMs) : 0;
   useEffect(() => {
     if (!sequence?.animate) return;
     let timer: ReturnType<typeof setTimeout>;
@@ -204,7 +207,7 @@ function Presentation({
       setNow(time);
       const left = end - time;
       if (left > 0) {
-        const elapsed = Math.max(0, duration(count) - left);
+        const elapsed = Math.max(0, durationMs - left);
         const untilShuffle = shuffleInterval - (elapsed % shuffleInterval);
         timer = setTimeout(tick, Math.min(untilShuffle, left % 1000 || 1000));
       } else if (left > -burstDuration)
@@ -213,7 +216,7 @@ function Presentation({
     const end = sequence.end;
     timer = setTimeout(tick, 0);
     return () => clearTimeout(timer);
-  }, [sequence, count, shuffleInterval]);
+  }, [sequence, durationMs, shuffleInterval]);
 
   useLayoutEffect(() => {
     const element = stage.current!;
@@ -326,14 +329,13 @@ function Presentation({
   }, [frame, move, ready, start]);
 
   const holding = !!frame && !!layout;
-  // Draws are already saved, so their winners no longer appear in eligible=true.
-  // As in the original presentation, use the saved names if the pool is exhausted.
-  const deck = pool?.length === 0 ? result?.winners : pool;
-  const shuffling = counting && !!deck?.length;
-  const lanes = Math.min(count, deck?.length ?? 0, MAX_DRAW_CARDS);
-  const step = deck?.length === lanes ? 1 : lanes;
+  // The saved result records this round's quantity. Eligible names exclude its winners.
+  const lanes = Math.min(count, MAX_DRAW_CARDS);
+  const deckSize = Math.max(lanes, pool?.length ?? 0);
+  const shuffling = counting && lanes > 0;
+  const step = deckSize === lanes ? 1 : lanes;
   const offset =
-    Math.floor(Math.max(0, duration(count) - remaining) / shuffleInterval) *
+    Math.floor(Math.max(0, durationMs - remaining) / shuffleInterval) *
     step;
   const heading = holding || shuffling ? layout?.header : layout?.intro;
   const first = frame?.rows[0];
@@ -378,14 +380,14 @@ function Presentation({
           <span className={s.shuffleLabel}>Peserta undian</span>
           <div className={s.lanes} aria-live="off">
             {Array.from({ length: lanes }, (_, lane) => {
-              const index = (offset + lane) % deck.length;
-              const participant = deck[index];
+              const index = (offset + lane) % deckSize;
+              const participant = pool?.[index];
               return (
                 <div key={lane} className={s.lane}>
                   <AnimatePresence mode="wait" initial={false}>
                     <CardName
-                      key={`${index}:${participant.name}`}
-                      name={participant.name}
+                      key={participant?.id ?? "empty"}
+                      name={participant?.name ?? "✦"}
                       rolling
                     />
                   </AnimatePresence>
